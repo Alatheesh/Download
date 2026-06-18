@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEGA Direct Stream Downloader Test</title>
+    <script src="https://unpkg.com/megajs@1/dist/main.browser-umd.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 500px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #111;
+            font-size: 24px;
+        }
+        p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #0076ff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #0060d6;
+        }
+        button:disabled {
+            background-color: #a0cfff;
+            cursor: not-allowed;
+        }
+        .status-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #ccc;
+            font-family: monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            display: none;
+        }
+        .status-active {
+            border-left-color: #0076ff;
+        }
+        .status-success {
+            border-left-color: #28a745;
+            background-color: #f1f9f3;
+        }
+        .status-error {
+            border-left-color: #dc3545;
+            background-color: #fdf3f4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>MEGA Direct Downloader</h2>
+    <p>Stream heavy files directly from MEGA to your local storage bypass memory limits (Requires Chrome/Edge or modern Android Chrome).</p>
+    
+    <div class="form-group">
+        <label for="megaUrl">MEGA File Link:</label>
+        <input type="text" id="megaUrl" placeholder="Paste your mega.nz/file/... URL here" value="https://mega.nz/file/fy5hgDKI#_moPSvUMPbjoiUp_FvY3pttkkp8I8K0z5oTHf09l8tw">
+    </div>
+    
+    <button id="downloadBtn" onclick="handleDownload()">Stream Directly to Disk</button>
+    
+    <div id="statusLog" class="status-box"></div>
+</div>
+
+<script>
+    function log(message, type = 'active') {
+        const logBox = document.getElementById('statusLog');
+        logBox.style.display = 'block';
+        logBox.className = `status-box status-${type}`;
+        logBox.innerText = message;
+    }
+
+    async function handleDownload() {
+        const urlInput = document.getElementById('megaUrl').value.trim();
+        const btn = document.getElementById('downloadBtn');
+        
+        if (!urlInput) {
+            log("Please enter a valid MEGA link.", "error");
+            return;
+        }
+
+        if (!urlInput.includes('/file/')) {
+            log("This tool requires a specific file link (mega.nz/file/...). Folder links are handled differently by the core API library.", "error");
+            return;
+        }
+
+        // Check compatibility for Direct-to-Disk streaming
+        if (!window.showSaveFilePicker) {
+            log("Your current browser/environment does not support direct-to-disk streams via the File System Access API. (Blocked on iOS Safari and in-app WebViews).", "error");
+            alert("API Not Supported: Try testing this on a Desktop browser (Chrome/Edge) or updated Android Chrome.");
+            return;
+        }
+
+        btn.disabled = true;
+        log("Connecting to MEGA servers and fetching file metadata...");
+
+        try {
+            // Initialize the file object via the browser UMD bundle wrapper
+            const file = mega.File.fromURL(urlInput);
+            
+            // Wait for metadata to resolve to acquire file attributes
+            await new Promise((resolve, reject) => {
+                file.loadAttributes((err, loadedFile) => {
+                    if (err) reject(err);
+                    else resolve(loadedFile);
+                });
+            });
+
+            log(`File Found: ${file.name}\nSize: ${(file.size / (1024 * 1024)).toFixed(2)} MB\n\nPrompting local storage location...`);
+
+            // 1. Open the file picker mapping directly to native disk architecture
+            const fileHandle = await window.showSaveFilePicker({
+                suggestedName: file.name || 'video.mp4',
+                types: [{
+                    description: 'Video/Data File',
+                    accept: { 'application/octet-stream': ['.mp4', '.mkv', '.zip', '.bin'] }
+                }]
+            });
+
+            // 2. Open a writable write pipeline stream straight onto the drive sector
+            const writableStream = await fileHandle.createWritable();
+            
+            log("Starting stream pipeline decryption. Writing chunks directly to disk memory...");
+
+            // 3. Initiate chunk tracking streams
+            const downloadStream = file.download();
+            let bytesDownloaded = 0;
+
+            // 4. Iterate through data buffers over the network wire
+            for await (const chunk of downloadStream) {
+                await writableStream.write(chunk);
+                bytesDownloaded += chunk.length;
+                
+                // Real-time calculated feedback
+                const progress = ((bytesDownloaded / file.size) * 100).toFixed(1);
+                log(`Streaming: ${progress}%\nDownloaded: ${(bytesDownloaded / (1024 * 1024)).toFixed(2)} MB / ${(file.size / (1024 * 1024)).toFixed(2)} MB`);
+            }
+
+            // 5. Clean up open operating system pipelines
+            await writableStream.close();
+            log(`Success! File successfully saved directly to your device storage.\nFilename: ${file.name}`, "success");
+
+        } catch (error) {
+            console.error(error);
+            log(`Process halted or cancelled.\nReason: ${error.message || error}`, "error");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
+  
