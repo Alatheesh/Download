@@ -3,90 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamic MEGA Folder Dashboard</title>
+    <title>Project Media Dashboard</title>
     <script src="https://unpkg.com/megajs@1/dist/main.browser-umd.js"></script>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f4f6f9;
-            color: #333;
-            display: flex;
-            justify-content: center;
-            padding: 40px 20px;
-            margin: 0;
-        }
-        .container {
-            background: #ffffff;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            width: 100%;
-            max-width: 800px;
-        }
-        h2 { margin-top: 0; color: #111; font-size: 24px; }
-        p { color: #666; font-size: 14px; line-height: 1.5; }
-        .player-wrapper {
-            width: 100%;
-            height: 400px;
-            background: #e9ecef;
-            border-radius: 8px;
-            overflow: hidden;
-            margin-bottom: 30px;
-        }
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-        }
-        .form-group { margin-bottom: 20px; }
-        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
-        input[type="text"], select {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            box-sizing: border-box;
-            font-size: 14px;
-            margin-bottom: 10px;
-        }
-        .btn-row {
-            display: flex;
-            gap: 10px;
-        }
-        button {
-            flex: 1;
-            padding: 14px;
-            background-color: #0076ff;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f9; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
+        .container { background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); width: 100%; max-width: 800px; }
+        h2 { margin-top: 0; color: #111; }
+        .player-wrapper { width: 100%; height: 450px; background: #111; border-radius: 8px; overflow: hidden; margin-bottom: 20px; display: flex; justify-content: center; align-items: center; color: white; }
+        iframe { width: 100%; height: 100%; border: none; display: none; }
+        .controls { background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #e9ecef; }
+        select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; margin-bottom: 15px; }
+        button { width: 100%; padding: 14px; background-color: #0076ff; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
         button:hover { background-color: #0060d6; }
         button:disabled { background-color: #a0cfff; cursor: not-allowed; }
-        .scan-btn { background-color: #28a745; }
-        .scan-btn:hover { background-color: #218838; }
-        
-        #downloadSection {
-            display: none; /* Hidden until folder is scanned */
-            margin-top: 20px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
-        }
-        .status-box {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 6px;
-            background-color: #f8f9fa;
-            border-left: 4px solid #ccc;
-            font-family: monospace;
-            font-size: 13px;
-            white-space: pre-wrap;
-            display: none;
-        }
+        .status-box { margin-top: 15px; padding: 15px; border-radius: 6px; background-color: #f8f9fa; border-left: 4px solid #ccc; font-family: monospace; font-size: 13px; display: none; white-space: pre-wrap; }
         .status-active { border-left-color: #0076ff; }
         .status-success { border-left-color: #28a745; background-color: #f1f9f3; }
         .status-error { border-left-color: #dc3545; background-color: #fdf3f4; }
@@ -96,31 +26,44 @@
 
 <div class="container">
     <h2>Project Media Dashboard</h2>
-    <p>Double-click a file in the window below to stream it, or use the tool at the bottom to download massive files directly to your device storage.</p>
     
-    <div class="player-wrapper">
-        <iframe src="https://mega.nz/embed/xF8m0KwL#jmri7vkF3r4uWtppA6qflg" allowfullscreen></iframe>
+    <div class="player-wrapper" id="playerWrapper">
+        <span id="playerPlaceholder">Select a video from the list to start streaming</span>
+        <iframe id="megaPlayer" src="" allowfullscreen></iframe>
     </div>
 
-    <div class="form-group">
-        <label>MEGA Folder Link (For Direct Downloads):</label>
-        <div class="btn-row">
-            <input type="text" id="megaFolderUrl" value="https://mega.nz/folder/xF8m0KwL#jmri7vkF3r4uWtppA6qflg">
-            <button class="scan-btn" id="scanBtn" onclick="scanFolder()">Scan Folder</button>
-        </div>
+    <div class="controls">
+        <label style="display:block; margin-bottom:8px; font-weight:600;">Select Video:</label>
+        <select id="videoSelect" onchange="updatePlayer()">
+            <option value="" disabled selected>-- Choose a file --</option>
+        </select>
+        <button id="downloadBtn" onclick="downloadVideo()">Stream Selected to Disk</button>
+        <div id="statusLog" class="status-box"></div>
     </div>
-
-    <div id="downloadSection">
-        <label>Select a file to download:</label>
-        <select id="fileDropdown"></select>
-        <button id="downloadBtn" onclick="downloadSelectedFile()">Stream Selected to Disk</button>
-    </div>
-    
-    <div id="statusLog" class="status-box"></div>
 </div>
 
 <script>
-    let currentFiles = []; // Holds the actual file objects from the folder
+    // --- YOUR VIDEO DATABASE ---
+    // Add all your individual mega.nz/file/... links here
+    const myVideos = [
+        { 
+            name: "Test Video (Breaking Bad S01E03)", 
+            url: "https://mega.nz/file/fy5hgDKI#_moPSvUMPbjoiUp_FvY3pttkkp8I8K0z5oTHf09l8tw" 
+        }
+        // Example of how to add more later:
+        // , { name: "Invisible Path BGM", url: "https://mega.nz/file/YOUR_ID#YOUR_KEY" }
+    ];
+
+    // Initialize Dropdown
+    window.onload = () => {
+        const select = document.getElementById('videoSelect');
+        myVideos.forEach((video, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            option.text = video.name;
+            select.appendChild(option);
+        });
+    };
 
     function log(message, type = 'active') {
         const logBox = document.getElementById('statusLog');
@@ -129,96 +72,65 @@
         logBox.innerText = message;
     }
 
-    async function scanFolder() {
-        const urlInput = document.getElementById('megaFolderUrl').value.trim();
-        const scanBtn = document.getElementById('scanBtn');
+    // This runs the moment they select a video from the dropdown
+    function updatePlayer() {
+        const selectedIndex = document.getElementById('videoSelect').value;
+        if (selectedIndex === "") return;
+
+        const videoData = myVideos[selectedIndex];
         
-        if (!urlInput.includes('/folder/')) {
-            log("Please enter a valid MEGA folder link (mega.nz/folder/...).", "error");
+        // Convert the /file/ link to an /embed/ link for the iframe
+        const embedUrl = videoData.url.replace('/file/', '/embed/');
+        
+        document.getElementById('playerPlaceholder').style.display = 'none';
+        const iframe = document.getElementById('megaPlayer');
+        iframe.src = embedUrl;
+        iframe.style.display = 'block';
+        
+        // Hide any previous download logs
+        document.getElementById('statusLog').style.display = 'none';
+    }
+
+    // This handles the direct-to-disk File System API
+    async function downloadVideo() {
+        const selectedIndex = document.getElementById('videoSelect').value;
+        if (selectedIndex === "") {
+            log("Please select a video first.", "error");
             return;
         }
 
-        scanBtn.disabled = true;
-        log("Connecting to MEGA and reading folder contents...");
-
-        try {
-            // Read the folder URL
-            const folder = mega.File.fromURL(urlInput);
-            
-            // Wait for the folder to load its internal files
-            await new Promise((resolve, reject) => {
-                folder.loadAttributes((err, loadedFolder) => {
-                    if (err) reject(err);
-                    else resolve(loadedFolder);
-                });
-            });
-
-            // Filter out sub-directories so we only have actual files
-            currentFiles = folder.children.filter(child => !child.directory);
-
-            if (currentFiles.length === 0) {
-                log("The folder is empty or contains no downloadable files.", "error");
-                return;
-            }
-
-            // Build the dropdown menu
-            const dropdown = document.getElementById('fileDropdown');
-            dropdown.innerHTML = ''; // Clear old options
-            
-            currentFiles.forEach((file, index) => {
-                const option = document.createElement('option');
-                option.value = index;
-                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-                option.text = `${file.name} (${sizeMB} MB)`;
-                dropdown.appendChild(option);
-            });
-
-            // Reveal the download section
-            document.getElementById('downloadSection').style.display = 'block';
-            log(`Success! Found ${currentFiles.length} files in the folder.`, "success");
-
-        } catch (error) {
-            console.error(error);
-            log(`Failed to load folder.\nReason: ${error.message || error}`, "error");
-        } finally {
-            scanBtn.disabled = false;
-        }
-    }
-
-    async function downloadSelectedFile() {
-        const selectedIndex = document.getElementById('fileDropdown').value;
-        const file = currentFiles[selectedIndex]; // Grab the specific file the user chose
+        const videoData = myVideos[selectedIndex];
         const btn = document.getElementById('downloadBtn');
 
         if (!window.showSaveFilePicker) {
-            log("Your current browser does not support direct-to-disk streams (Blocked on iOS Safari).", "error");
-            alert("API Not Supported: Try testing this on a Desktop browser (Chrome/Edge) or Android Chrome.");
+            log("Your current browser does not support direct-to-disk streams.", "error");
+            alert("Please use a Desktop browser (Chrome/Edge) or Android Chrome.");
             return;
         }
 
         btn.disabled = true;
-        log(`Preparing to download: ${file.name}\nPrompting local storage location...`);
+        log(`Connecting to MEGA for: ${videoData.name}...`);
 
         try {
-            // 1. Open the native save prompt with the correct file name
-            const fileHandle = await window.showSaveFilePicker({
-                suggestedName: file.name,
-                types: [{
-                    description: 'File',
-                    accept: { 'application/octet-stream': ['.mp4', '.mkv', '.zip', '.srt'] }
-                }]
+            const file = mega.File.fromURL(videoData.url);
+            
+            await new Promise((resolve, reject) => {
+                file.loadAttributes((err, loadedFile) => {
+                    if (err) reject(err); else resolve(loadedFile);
+                });
             });
 
-            // 2. Open the disk pipeline
-            const writableStream = await fileHandle.createWritable();
-            
-            log(`Starting stream pipeline for ${file.name}...`);
+            const fileHandle = await window.showSaveFilePicker({
+                suggestedName: file.name || 'video.mp4',
+                types: [{ description: 'Media File', accept: { 'application/octet-stream': ['.mp4', '.mkv'] } }]
+            });
 
-            // 3. Initiate the specific file's decryption stream
+            const writableStream = await fileHandle.createWritable();
+            log(`Starting disk pipeline...`);
+
             const downloadStream = file.download();
             let bytesDownloaded = 0;
 
-            // 4. Write chunks to disk
             for await (const chunk of downloadStream) {
                 await writableStream.write(chunk);
                 bytesDownloaded += chunk.length;
@@ -226,9 +138,8 @@
                 log(`Streaming: ${progress}%\nDownloaded: ${(bytesDownloaded / (1024 * 1024)).toFixed(2)} MB`);
             }
 
-            // 5. Close pipeline
             await writableStream.close();
-            log(`Success! ${file.name} saved securely to your device.`, "success");
+            log(`Success! File securely saved to your device.`, "success");
 
         } catch (error) {
             console.error(error);
