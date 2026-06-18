@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Archive Stream & Download Dashboard</title>
+    <title>Archive Ultimate Stream & Download Dashboard</title>
     <style>
         :root {
             --bg-color: #121212;
@@ -13,6 +13,7 @@
             --accent-color: #00adb5;
             --accent-hover: #008c9e;
             --error-color: #ff4444;
+            --success-color: #28a745;
         }
 
         body {
@@ -110,24 +111,60 @@
             border: none;
         }
 
-        .action-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            margin-top: 10px;
+        .file-explorer-header {
+            margin-top: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+            font-size: 18px;
+            color: var(--accent-color);
+            text-align: left;
         }
 
-        .btn-download {
-            background-color: #28a745;
-            text-decoration: none;
-            padding: 12px 24px;
-            color: white;
+        .file-list {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+            text-align: left;
+        }
+
+        .file-item {
+            background: #252525;
+            padding: 10px 15px;
+            margin-bottom: 8px;
             border-radius: 5px;
-            font-weight: bold;
-            transition: opacity 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
         }
 
-        .btn-download:hover {
+        .file-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .file-name {
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        .file-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .btn-inline-dl {
+            background-color: var(--success-color);
+            color: white;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .btn-inline-dl:hover {
             opacity: 0.9;
         }
 
@@ -143,7 +180,7 @@
             list-style: none;
             padding: 0;
             margin: 0;
-            max-height: 300px;
+            max-height: 250px;
             overflow-y: auto;
         }
 
@@ -171,7 +208,6 @@
             color: var(--text-secondary);
         }
 
-        /* Custom Scrollbar for results */
         .results-list::-webkit-scrollbar {
             width: 8px;
         }
@@ -181,9 +217,6 @@
         .results-list::-webkit-scrollbar-thumb {
             background: #444;
             border-radius: 4px;
-        }
-        .results-list::-webkit-scrollbar-thumb:hover {
-            background: #555;
         }
     </style>
 </head>
@@ -204,9 +237,9 @@
         <div class="video-container">
             <iframe id="archivePlayer" src="" allowfullscreen></iframe>
         </div>
-        <div class="action-buttons">
-            <a id="downloadLink" href="#" target="_blank" class="btn-download">💾 Download Original Files</a>
-        </div>
+
+        <div class="file-explorer-header">Direct File Downloads (Including .zip / original formats)</div>
+        <ul id="fileList" class="file-list"></ul>
     </div>
 
     <div id="resultsContainer" style="display: none;">
@@ -216,7 +249,6 @@
 </div>
 
 <script>
-    // Trigger search when user presses 'Enter' key
     function handleKeyPress(event) {
         if (event.key === "Enter") {
             searchArchive();
@@ -241,7 +273,6 @@
         resultsList.innerHTML = "";
 
         try {
-            // Build the Archive.org clean API query restricting results exclusively to movies/videos
             const encodedQuery = encodeURIComponent(query);
             const url = `https://archive.org/advancedsearch.php?q=title:(${encodedQuery})+AND+mediatype:(movies)&fl[]=identifier&fl[]=title&fl[]=year&fl[]=downloads&sort[]=downloads+desc&output=json&rows=25`;
 
@@ -256,16 +287,14 @@
                 return;
             }
 
-            status.innerText = `Found ${docs.length} matches! Click an item below to load it into the player.`;
+            status.innerText = `Found ${docs.length} matches! Click an item below to inspect files and play.`;
             
-            // Loop through entries and populate our list view
             docs.forEach(doc => {
                 if (!doc.title || !doc.identifier) return;
 
                 const li = document.createElement('li');
                 li.className = 'result-item';
                 
-                // Keep year clean if undefined
                 const displayYear = doc.year ? ` | Year: ${doc.year}` : "";
                 const displayDownloads = doc.downloads ? ` | Downloads: ${doc.downloads.toLocaleString()}` : "";
 
@@ -274,8 +303,7 @@
                     <span class="result-meta">ID: ${doc.identifier}${displayYear}${displayDownloads}</span>
                 `;
                 
-                // Bind click event to play selection
-                li.onclick = () => loadVideo(doc.identifier, doc.title);
+                li.onclick = () => loadVideoAndFiles(doc.identifier, doc.title);
                 resultsList.appendChild(li);
             });
 
@@ -288,26 +316,70 @@
         }
     }
 
-    function loadVideo(identifier, title) {
+    async function loadVideoAndFiles(identifier, title) {
         const playerSection = document.getElementById('playerSection');
         const iframe = document.getElementById('archivePlayer');
         const playingTitle = document.getElementById('playingTitle');
-        const downloadLink = document.getElementById('downloadLink');
+        const fileList = document.getElementById('fileList');
 
-        // Update titles and player states
-        playingTitle.innerText = `Now Playing: ${title}`;
+        playingTitle.innerText = `Loading Files for: ${title}`;
+        fileList.innerHTML = `<li class="status">Fetching direct download items...</li>`;
         
-        // Convert to the Archive's streamable frame endpoint
+        // 1. Instantly set up the video frame player stream
         iframe.src = `https://archive.org/embed/${identifier}`;
-        
-        // Point download button directly to the archive directory for alternative options
-        downloadLink.href = `https://archive.org/download/${identifier}`;
-
-        // Smoothly display the video wrapper components
         playerSection.style.display = "block";
-        
-        // Auto scroll to view player if on smaller viewports
         playerSection.scrollIntoView({ behavior: 'smooth' });
+
+        // 2. Query the hidden Archive Metadata API to get the specific file list
+        try {
+            const metaUrl = `https://archive.org/metadata/${identifier}`;
+            const metaResponse = await fetch(metaUrl);
+            const metaData = await metaResponse.json();
+            
+            fileList.innerHTML = ""; // Clear loader
+
+            if (!metaData.files || metaData.files.length === 0) {
+                fileList.innerHTML = `<li>No direct files accessible for this item.</li>`;
+                return;
+            }
+
+            playingTitle.innerText = `Now Streaming: ${title}`;
+
+            // 3. Loop through every single file in the item folder
+            metaData.files.forEach(file => {
+                // Skip system/metadata configurations (.xml, sqlite, torrent tracking metadata) to keep it clean
+                const nameLower = file.name.toLowerCase();
+                if (nameLower.endsWith('.xml') || nameLower.endsWith('.sqlite') || nameLower.endsWith('.torrent') || nameLower.endsWith('.proto')) {
+                    return;
+                }
+
+                // Format sizing metrics nicely
+                const sizeInMb = file.size ? ` (${(parseInt(file.size) / (1024 * 1024)).toFixed(1)} MB)` : "";
+                const fileFormat = file.format ? file.format : "Unknown Filetype";
+
+                // Generate the literal direct absolute download URL
+                const directDownloadUrl = `https://archive.org/download/${identifier}/${encodeURIComponent(file.name)}`;
+
+                const fileLi = document.createElement('li');
+                fileLi.className = 'file-item';
+                fileLi.innerHTML = `
+                    <div class="file-info">
+                        <span class="file-name">${file.name}</span>
+                        <span class="file-meta">Format: ${fileFormat} ${sizeInMb}</span>
+                    </div>
+                    <a href="${directDownloadUrl}" target="_blank" class="btn-inline-dl" download>📥 Download</a>
+                `;
+                fileList.appendChild(fileLi);
+            });
+
+            if(fileList.children.length === 0) {
+                 fileList.innerHTML = `<li>No public production files available inside this specific item entry.</li>`;
+            }
+
+        } catch (err) {
+            console.error(err);
+            fileList.innerHTML = `<li style="color:var(--error-color)">Failed to extract single file links directly.</li>`;
+        }
     }
 </script>
 
