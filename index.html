@@ -3,29 +3,139 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Project Media Dashboard</title>
+    <title>Project Media Hub</title>
     <script src="https://unpkg.com/megajs@1/dist/main.browser-umd.js"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f9; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
-        .container { background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); width: 100%; max-width: 800px; }
-        h2 { margin-top: 0; color: #111; }
-        .player-wrapper { width: 100%; height: 450px; background: #111; border-radius: 8px; overflow: hidden; margin-bottom: 20px; display: flex; justify-content: center; align-items: center; color: white; }
+        :root {
+            --primary: #0066ff;
+            --primary-hover: #0052cc;
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #1a1a1a;
+            --text-muted: #666666;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--bg-color); 
+            display: flex; 
+            justify-content: center; 
+            padding: 40px 20px; 
+            margin: 0; 
+        }
+
+        .container { 
+            background: var(--card-bg); 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05); 
+            width: 100%; 
+            max-width: 850px; 
+        }
+
+        .header {
+            margin-bottom: 24px;
+            border-bottom: 1px solid #eaeaea;
+            padding-bottom: 16px;
+        }
+
+        h2 { margin: 0 0 8px 0; color: var(--text-main); font-size: 26px; }
+        p.subtitle { margin: 0; color: var(--text-muted); font-size: 15px; }
+
+        .player-wrapper { 
+            width: 100%; 
+            aspect-ratio: 16 / 9; /* Perfect widescreen video ratio */
+            background: #000; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            margin-bottom: 24px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            color: white; 
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        #playerPlaceholder {
+            color: #888;
+            font-weight: 500;
+        }
+
         iframe { width: 100%; height: 100%; border: none; display: none; }
-        .controls { background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #e9ecef; }
-        select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; margin-bottom: 15px; }
-        button { width: 100%; padding: 14px; background-color: #0076ff; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        button:hover { background-color: #0060d6; }
-        button:disabled { background-color: #a0cfff; cursor: not-allowed; }
-        .status-box { margin-top: 15px; padding: 15px; border-radius: 6px; background-color: #f8f9fa; border-left: 4px solid #ccc; font-family: monospace; font-size: 13px; display: none; white-space: pre-wrap; }
-        .status-active { border-left-color: #0076ff; }
-        .status-success { border-left-color: #28a745; background-color: #f1f9f3; }
-        .status-error { border-left-color: #dc3545; background-color: #fdf3f4; }
+
+        .controls { 
+            background: #fafafa; 
+            padding: 24px; 
+            border-radius: 12px; 
+            border: 1px solid #eaeaea; 
+        }
+
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px; color: var(--text-main); }
+        
+        select { 
+            width: 100%; 
+            padding: 14px; 
+            border: 1px solid #d1d5db; 
+            border-radius: 8px; 
+            font-size: 15px; 
+            margin-bottom: 20px; 
+            background-color: white;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.15); }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        button { 
+            flex: 1;
+            padding: 14px; 
+            background-color: var(--primary); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        button:disabled { background-color: #a0cfff; cursor: not-allowed; transform: none; }
+
+        .status-box { 
+            margin-top: 20px; 
+            padding: 16px; 
+            border-radius: 8px; 
+            background-color: #f8f9fa; 
+            border-left: 4px solid #ccc; 
+            font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; 
+            font-size: 13px; 
+            display: none; 
+            white-space: pre-wrap; 
+            line-height: 1.5;
+        }
+        
+        .status-active { border-left-color: var(--primary); background-color: #f0f7ff; }
+        .status-success { border-left-color: #10b981; background-color: #ecfdf5; }
+        .status-error { border-left-color: #ef4444; background-color: #fef2f2; color: #991b1b; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Project Media Dashboard</h2>
+    <div class="header">
+        <h2>Project Media Hub</h2>
+        <p class="subtitle">Stream project files securely or download them directly to your local drive.</p>
+    </div>
     
     <div class="player-wrapper" id="playerWrapper">
         <span id="playerPlaceholder">Select a video from the list to start streaming</span>
@@ -33,28 +143,33 @@
     </div>
 
     <div class="controls">
-        <label style="display:block; margin-bottom:8px; font-weight:600;">Select Video:</label>
+        <label for="videoSelect">Select Media File:</label>
         <select id="videoSelect" onchange="updatePlayer()">
             <option value="" disabled selected>-- Choose a file --</option>
         </select>
-        <button id="downloadBtn" onclick="downloadVideo()">Stream Selected to Disk</button>
+        
+        <div class="button-group">
+            <button id="downloadBtn" onclick="downloadVideo()">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Stream Raw File to Disk
+            </button>
+        </div>
+        
         <div id="statusLog" class="status-box"></div>
     </div>
 </div>
 
 <script>
     // --- YOUR VIDEO DATABASE ---
-    // Add all your individual mega.nz/file/... links here
     const myVideos = [
         { 
-            name: "Test Video (Breaking Bad S01E03)", 
+            name: "Test Video (Breaking Bad S01E03) - 847 MB", 
             url: "https://mega.nz/file/fy5hgDKI#_moPSvUMPbjoiUp_FvY3pttkkp8I8K0z5oTHf09l8tw" 
         }
-        // Example of how to add more later:
-        // , { name: "Invisible Path BGM", url: "https://mega.nz/file/YOUR_ID#YOUR_KEY" }
+        // Add your bot-generated links here:
+        // , { name: "Potenza Fest Banner (.zip)", url: "https://mega.nz/file/..." }
     ];
 
-    // Initialize Dropdown
     window.onload = () => {
         const select = document.getElementById('videoSelect');
         myVideos.forEach((video, index) => {
@@ -72,14 +187,13 @@
         logBox.innerText = message;
     }
 
-    // This runs the moment they select a video from the dropdown
     function updatePlayer() {
         const selectedIndex = document.getElementById('videoSelect').value;
         if (selectedIndex === "") return;
 
         const videoData = myVideos[selectedIndex];
         
-        // Convert the /file/ link to an /embed/ link for the iframe
+        // Convert link for the embedded player
         const embedUrl = videoData.url.replace('/file/', '/embed/');
         
         document.getElementById('playerPlaceholder').style.display = 'none';
@@ -87,29 +201,27 @@
         iframe.src = embedUrl;
         iframe.style.display = 'block';
         
-        // Hide any previous download logs
         document.getElementById('statusLog').style.display = 'none';
     }
 
-    // This handles the direct-to-disk File System API
     async function downloadVideo() {
         const selectedIndex = document.getElementById('videoSelect').value;
         if (selectedIndex === "") {
-            log("Please select a video first.", "error");
+            log("Please select a media file from the dropdown first.", "error");
             return;
         }
 
         const videoData = myVideos[selectedIndex];
         const btn = document.getElementById('downloadBtn');
 
+        // Advanced Browser Check (Protects Mobile/Safari users from crashes)
         if (!window.showSaveFilePicker) {
-            log("Your current browser does not support direct-to-disk streams.", "error");
-            alert("Please use a Desktop browser (Chrome/Edge) or Android Chrome.");
+            log("❌ Download Error: Your current browser or device blocks direct-to-disk streaming for massive files.\n\nTo download this file without crashing, please open this page on a Desktop computer using Google Chrome or Microsoft Edge.", "error");
             return;
         }
 
         btn.disabled = true;
-        log(`Connecting to MEGA for: ${videoData.name}...`);
+        log(`Connecting to secure MEGA server for: ${videoData.name}...`);
 
         try {
             const file = mega.File.fromURL(videoData.url);
@@ -121,12 +233,12 @@
             });
 
             const fileHandle = await window.showSaveFilePicker({
-                suggestedName: file.name || 'video.mp4',
-                types: [{ description: 'Media File', accept: { 'application/octet-stream': ['.mp4', '.mkv'] } }]
+                suggestedName: file.name || 'downloaded_media.mp4',
+                types: [{ description: 'Media File', accept: { 'application/octet-stream': ['.mp4', '.mkv', '.zip'] } }]
             });
 
             const writableStream = await fileHandle.createWritable();
-            log(`Starting disk pipeline...`);
+            log(`Drive access granted. Starting high-speed disk pipeline...`);
 
             const downloadStream = file.download();
             let bytesDownloaded = 0;
@@ -135,15 +247,20 @@
                 await writableStream.write(chunk);
                 bytesDownloaded += chunk.length;
                 const progress = ((bytesDownloaded / file.size) * 100).toFixed(1);
-                log(`Streaming: ${progress}%\nDownloaded: ${(bytesDownloaded / (1024 * 1024)).toFixed(2)} MB`);
+                log(`⬇️ Streaming to Drive: ${progress}%\n📦 Data written: ${(bytesDownloaded / (1024 * 1024)).toFixed(2)} MB / ${(file.size / (1024 * 1024)).toFixed(2)} MB`);
             }
 
             await writableStream.close();
-            log(`Success! File securely saved to your device.`, "success");
+            log(`✅ Success! The file was securely saved directly to your local storage without using browser RAM.`, "success");
 
         } catch (error) {
             console.error(error);
-            log(`Download halted or cancelled.\nReason: ${error.message || error}`, "error");
+            // Ignore user cancellation errors to keep the UI clean
+            if (error.name === 'AbortError' || error.message.includes('aborted')) {
+                log("Download cancelled by user.", "active");
+            } else {
+                log(`Download halted.\nReason: ${error.message || error}`, "error");
+            }
         } finally {
             btn.disabled = false;
         }
